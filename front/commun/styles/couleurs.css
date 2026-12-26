@@ -1,0 +1,15 @@
+/* Couleurs de la marque. light-dark(couleur en mode clair, couleur en mode sombre). */
+:root {
+  color-scheme: light dark;
+  --sea: light-dark(#8ad3e6, #12384f);
+  --land: light-dark(#f7e9ec, #2b1731);
+  --panel: light-dark(#ffffff, #1f0f25);
+  --soft: light-dark(#f8edf0, #33203a);
+  --line: light-dark(#ead8de, #4a3252);
+  --ink: light-dark(#2d1032, #fdeff3);
+  --dim: light-dark(#6e5272, #c9adcb);
+  --route: light-dark(#4a1650, #ffd9cf);
+  --hot: #ff5f45;
+  --onhot: #2d1032;
+  --err: light-dark(#b3261e, #ffb4a8);
+}

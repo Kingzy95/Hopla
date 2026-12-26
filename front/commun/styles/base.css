@@ -1,0 +1,204 @@
+/* Police, remise à zéro, carte plein écran et panneau. */
+@font-face {
+  font-family: 'Rethink Sans';
+  src: url(../polices/rethink-ext.woff2) format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0100-02FF, U+1E00-1EFF;
+}
+
+@font-face {
+  font-family: 'Rethink Sans';
+  src: url(../polices/rethink.woff2) format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02DA, U+02DC, U+2000-206F, U+20AC;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--land);
+  color: var(--ink);
+  font:
+    16px/1.45 'Rethink Sans',
+    system-ui,
+    sans-serif;
+}
+
+body.app {
+  overflow: hidden;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  min-height: 44px;
+  text-align: left;
+  padding: 0;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--hot);
+  outline-offset: 2px;
+}
+
+h1:focus {
+  outline: none;
+}
+
+#map {
+  position: fixed !important;
+  inset: 0;
+  background: var(--land);
+}
+
+.maplibregl-ctrl-attrib {
+  font:
+    13px 'Rethink Sans',
+    system-ui,
+    sans-serif !important;
+}
+
+.tools {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  top: max(14px, env(safe-area-inset-top, 0px));
+  display: grid;
+  gap: 8px;
+  z-index: 3;
+}
+
+.tools button {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 0 var(--line);
+}
+
+#net {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(14px, env(safe-area-inset-top, 0px));
+  background: var(--ink);
+  color: var(--panel);
+  padding: 8px 16px;
+  border-radius: 14px;
+  font-weight: 600;
+  max-width: calc(100vw - 150px);
+}
+
+#panel {
+  position: fixed;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 64%;
+  overflow: auto;
+  background: var(--panel);
+  border-radius: 26px 26px 0 0;
+  padding: 16px max(18px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px))
+    max(18px, env(safe-area-inset-left, 0px));
+  box-shadow: 0 -3px 0 var(--line);
+}
+
+@media (min-width: 660px) {
+  #panel {
+    left: 20px;
+    right: auto;
+    top: 20px;
+    bottom: auto;
+    width: min(390px, 50vw);
+    max-height: calc(100% - 40px);
+    border-radius: 28px;
+    padding: 20px;
+    box-shadow: 0 4px 0 var(--line);
+  }
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+a.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  margin: 4px 0 12px;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 12px;
+}
+
+small {
+  font-size: 14px;
+  color: var(--dim);
+}
+
+i.a,
+i.b {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--route);
+  border-radius: 50%;
+}
+
+i.b {
+  background: var(--hot);
+  border-color: var(--hot);
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}
+
+a {
+  color: inherit;
+}

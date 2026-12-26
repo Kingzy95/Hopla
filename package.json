@@ -1,0 +1,38 @@
+{
+  "name": "hopla",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "demarrer": "sh outils/demarrer.sh",
+    "arreter": "sh outils/arreter.sh",
+    "comptes": "sh outils/comptes.sh",
+    "telephone": "node outils/telephone.mjs",
+    "journaux": "docker compose --profile demo logs -f --tail 50",
+    "tester": "sh outils/tester.sh",
+    "tester:pannes": "sh outils/tester.sh pannes",
+    "verifier": "tsc -p . && eslint . && prettier --check .",
+    "ranger": "eslint --fix . && prettier --write ."
+  },
+  "dependencies": {
+    "amqplib": "^0.10.9",
+    "ioredis": "^5.11.1",
+    "kafkajs": "^2.2.4",
+    "pg": "^8.23.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/amqplib": "^0.10.8",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

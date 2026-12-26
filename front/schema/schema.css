@@ -1,0 +1,150 @@
+/* Page du schéma en direct. */
+
+body {
+  background: var(--panel);
+}
+.page {
+  max-width: 1280px;
+  margin: auto;
+  padding: 22px max(4vw, 16px) 40px;
+}
+.haut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.haut h1 {
+  margin: 6px 0 4px;
+  font-size: 36px;
+}
+.haut p {
+  margin: 0;
+}
+.haut .go {
+  width: auto;
+  min-width: 250px;
+}
+.corps {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  .corps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.plan {
+  overflow-x: auto;
+  background: var(--land);
+  border-radius: 26px;
+}
+.plan svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+}
+.plan text {
+  font:
+    600 15px 'Rethink Sans',
+    system-ui,
+    sans-serif;
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.lien {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lien.vu {
+  stroke: var(--route);
+}
+.lien.vif {
+  stroke: var(--hot);
+  stroke-width: 8;
+}
+.num circle {
+  fill: var(--panel);
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.num.vu circle {
+  fill: var(--route);
+  stroke: var(--route);
+}
+.num.vu text {
+  fill: var(--panel);
+}
+.num.vif circle {
+  fill: var(--hot);
+  stroke: var(--hot);
+}
+.num.vif text {
+  fill: #2d1032;
+}
+.num text {
+  font-size: 15px;
+  font-weight: 800;
+}
+.boite rect,
+.boite path,
+.boite ellipse {
+  transition: stroke 0.2s;
+}
+.boite .f {
+  fill: var(--panel);
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.boite.vif .f {
+  stroke: var(--hot);
+  stroke-width: 5;
+}
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 13px;
+  color: var(--dim);
+}
+li b.n {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  font-size: 14px;
+}
+li.vu {
+  color: var(--ink);
+}
+li.vu b.n {
+  background: var(--route);
+  color: var(--panel);
+}
+li.vif {
+  background: var(--soft);
+}
+li.vif b.n {
+  background: var(--hot);
+  color: #2d1032;
+}
+li time {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

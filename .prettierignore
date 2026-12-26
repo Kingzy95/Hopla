@@ -1,0 +1,9 @@
+node_modules
+donnees
+mobile/node_modules
+mobile/.expo
+mobile/dist
+docs/maquette
+front/commun/lib
+package-lock.json
+docker-compose.yml

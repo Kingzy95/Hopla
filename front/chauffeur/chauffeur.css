@@ -1,0 +1,7 @@
+/* Styles propres au chauffeur. */
+.big {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}

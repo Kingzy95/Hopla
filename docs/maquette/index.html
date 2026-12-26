@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Hopla, courses en ville</title>
+<meta name="claude:search" content="Hopla est un prototype jouable d'application de courses avec chauffeur (VTC, taxi) dans une ville-île fictive, Port-Mirelle. On choisit un départ et une destination sur une carte animée, on compare quatre véhicules, on suit le chauffeur en direct, puis on note la course. Carte illustrée rose et bleu lagon, accent corail, thème nuit.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sea:light-dark(#8ad3e6,#12384f);--wave:light-dark(#b4e4f0,#1d4c66);
+--beach:light-dark(#fff3d6,#5a4a63);--land:light-dark(#f7e9ec,#2b1731);
+--lot:light-dark(#ecd5dc,#3d2445);--lot2:light-dark(#e2c5cf,#472b50);
+--park:light-dark(#bfe3ae,#234a3b);--tree:light-dark(#86c27b,#37705a);
+--road:light-dark(#ffffff,#5a3d64);--shade:light-dark(#5aaec6,#0b2738);
+--panel:light-dark(#ffffff,#1f0f25);--soft:light-dark(#f8edf0,#33203a);--line:light-dark(#ead8de,#4a3252);
+--ink:light-dark(#2d1032,#fdeff3);--dim:light-dark(#6e5272,#c9adcb);
+--route:light-dark(#4a1650,#ffd9cf);--hot:#ff5f45;--onhot:#2d1032;--car:light-dark(#4a1650,#f3dbe6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--sea);color:var(--ink);font:16px/1.45 "Rethink Sans",system-ui,sans-serif}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;text-align:left;padding:0}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1:focus{outline:none}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#map text{font:600 13px "Rethink Sans",system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round;text-anchor:middle}
+.tools{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:max(16px,env(safe-area-inset-top,0px));display:grid;gap:8px}
+.tools button{width:46px;height:46px;border-radius:15px;background:var(--panel);display:grid;place-items:center;font-weight:800;box-shadow:0 2px 0 var(--line)}
+.tools button[aria-pressed=true]{background:var(--hot);color:var(--onhot)}
+#panel{position:fixed;left:0;right:0;bottom:0;max-height:62%;overflow:auto;background:var(--panel);border-radius:26px 26px 0 0;
+padding:16px max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));box-shadow:0 -3px 0 var(--line)}
+@media(min-width:660px){#panel{left:max(20px,env(safe-area-inset-left,0px));right:auto;top:max(20px,env(safe-area-inset-top,0px));bottom:auto;width:min(390px,50vw);max-height:calc(100% - 40px);border-radius:28px;padding:20px;box-shadow:0 4px 0 var(--line)}}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.logo{font-weight:800;font-size:23px;letter-spacing:-.04em;display:flex;align-items:center;gap:8px}
+.link{font-weight:600;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
+h1{font-size:33px;line-height:1.05;letter-spacing:-.035em;margin:4px 0 12px;font-weight:800;text-wrap:balance}
+p{margin:0 0 12px}.dim{color:var(--dim)}small{font-size:14px;color:var(--dim)}
+.go{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:var(--hot);color:var(--onhot);font-weight:800;font-size:18px;border-radius:18px;padding:14px 18px;min-height:56px}
+.go[data-do=order]{position:sticky;bottom:0;box-shadow:0 0 0 10px var(--panel)}
+.alt{width:100%;text-align:center;font-weight:600;background:var(--soft);border-radius:16px;padding:10px 14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{width:42px;height:42px;border-radius:14px;background:var(--soft);display:grid;place-items:center}
+.ic svg{width:22px;height:22px}svg.l{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center;margin-bottom:12px}
+.ends{background:var(--soft);border-radius:18px;padding:4px 14px}
+.ends label,.ends button{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:46px}
+.ends>*+*{border-top:1px solid var(--line)}
+.ends input{border:0;background:none;width:100%;height:46px;outline:none;font-weight:600;font-size:16px}
+.ends label:focus-within{box-shadow:inset 0 -3px 0 var(--hot)}
+.ends span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+i.a,i.b{width:12px;height:12px;border:3px solid var(--route);border-radius:50%}i.b{background:var(--hot);border-color:var(--hot);border-radius:3px}
+.sq{width:46px;height:46px;background:var(--soft);border-radius:15px;display:grid;place-items:center}.sq svg{width:22px}
+.cars label{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px 8px 8px;border-radius:18px;cursor:pointer;border:2px solid transparent}
+.cars label:has(:checked){background:var(--soft);border-color:var(--ink)}
+.cars label:has(:focus-visible){outline:3px solid var(--hot)}
+.cars input{position:absolute;opacity:0;pointer-events:none}.cars b{font-size:17px}.cars small{display:block;line-height:1.25}
+.pay{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
+select{border:0;background:var(--soft);border-radius:14px;height:44px;padding:0 12px;font-weight:600}
+.drv{display:grid;grid-template-columns:60px minmax(0,1fr) 96px;gap:12px;align-items:center;margin:4px 0 12px}
+.drv b{font-size:18px}.plate{display:inline-block;border:2px solid var(--ink);border-radius:7px;padding:0 7px;font-weight:800;font-size:15px}
+.code{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:18px;padding:8px 16px;margin-bottom:10px}
+.code strong{font-size:30px;letter-spacing:.12em;line-height:1.2}
+.bar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:4px 0 12px}.bar div{height:100%;background:var(--hot);width:0}
+.seek div{width:35%;animation:sk 1.3s ease-in-out infinite alternate}@keyframes sk{to{transform:translateX(186%)}}
+.chat{display:grid;gap:6px;margin-bottom:10px}.chat p{margin:0;padding:7px 13px;border-radius:15px;background:var(--soft);justify-self:start}.chat p.me{background:var(--ink);color:var(--panel);justify-self:end}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.chips button{border:2px solid var(--line);border-radius:14px;padding:0 13px;font-weight:600;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.stars{display:flex;gap:4px;margin-bottom:8px}.stars button{width:46px;height:46px}.stars svg{width:38px;fill:var(--line)}.stars .on svg{fill:var(--hot)}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0 0 14px}dd{margin:0;text-align:right}dl .t{font-weight:800;font-size:20px;border-top:2px solid var(--ink);padding-top:6px}
+.note{font-size:13px;color:var(--dim);margin:10px 0 0}
+.pulse{animation:pu 1.4s ease-out infinite}@keyframes pu{from{r:8px;opacity:.6}to{r:90px;opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<svg id="map" role="img" aria-label="Carte de Port-Mirelle. Touchez une rue pour la choisir."></svg>
+<div class="tools">
+<button id="rec" aria-label="Recentrer la carte"><svg class="l" width="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+<button id="fast" aria-pressed="false" aria-label="Accélérer la simulation" style="text-align:center">×3</button>
+</div>
+<main id="panel" aria-live="polite"></main>
+<script>
+{
+const $=s=>document.querySelector(s),panel=$('#panel'),map=$('#map');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- Ville : grille déformée, coupée par un chenal ---------- */
+const C=13,R=11,BR=5,M=5; // M = mètres par unité de carte
+const ROWS=['rue du Levant','rue des Cordiers','rue du Sel','avenue des Alizés','rue Bascule','quai des Figues','quai des Lampes','avenue du Ressac','rue des Voiliers','rue Papaye','rue du Ponant'];
+const COLS=['rue des Mouettes','rue du Four','boulevard du Phare','rue Cannelle','rue des Tisserands','rue du Puits','boulevard Mirelle','rue des Merles','rue de la Criée','rue Safran','boulevard des Docks','rue du Moulin','rue des Galets'];
+const N=[];
+for(let r=0;r<R;r++)for(let c=0;c<C;c++){const x=c*112,y=r*98+(r>BR?110:0);
+ N.push({r,c,x:x+38*Math.sin(y/260)+rnd()*14,y:y+34*Math.sin(x/300)+rnd()*14})}
+const id=(r,c)=>r*C+c,bridge=c=>c%4===2,wideR=r=>r===3||r===7;
+const adj=N.map(()=>[]),edges=[];
+const link=(a,b,w,name)=>{const l=Math.hypot(N[a].x-N[b].x,N[a].y-N[b].y);adj[a].push({n:b,l,w,name});adj[b].push({n:a,l,w,name});edges.push([a,b,w])};
+for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+ if(c<C-1)link(id(r,c),id(r,c+1),wideR(r)?20:12,ROWS[r]);
+ if(r<R-1&&(r!==BR||bridge(c)))link(id(r,c),id(r+1,c),bridge(c)?20:12,COLS[c])}
+const pt=p=>p.x.toFixed(1)+' '+p.y.toFixed(1),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const smooth=(p,closed)=>{let d='M'+pt(closed?mid(p[0],p[1]):p[0]);for(let i=1;i<(closed?p.length+1:p.length-1);i++){const q=p[i%p.length],n=p[(i+1)%p.length];d+='Q'+pt(q)+' '+pt(mid(q,n))}return closed?d+'Z':d+'L'+pt(p[p.length-1])};
+const rim=[],off=(n,dx,dy)=>rim.push({x:n.x+dx*(48+rnd()*26),y:n.y+dy*(48+rnd()*26)});
+for(let c=0;c<C;c++)off(N[id(0,c)],c?c===C-1?1:0:-1,-1);
+for(let r=1;r<R;r++)off(N[id(r,C-1)],1,r===R-1?1:0);
+for(let c=C-2;c>=0;c--)off(N[id(R-1,c)],c?0:-1,1);
+for(let r=R-2;r>0;r--)off(N[id(r,0)],-1,0);
+const isle=smooth(rim,true);
+const rv=[];for(let c=0;c<C;c++)rv.push(mid(N[id(BR,c)],N[id(BR+1,c)]));
+rv.unshift({x:rv[0].x-170,y:rv[0].y+20});rv.push({x:rv[C].x+170,y:rv[C].y-20});
+const river=smooth(rv);
+const PARK=new Set(['1,3','1,4','2,4','7,8','8,8','8,2','4,10','9,5','3,0']);
+let lots='',lots2='',parks='',trees='';
+const tree=(x,y,s)=>trees+=`<circle cx="${(x+3).toFixed(1)}" cy="${(y+4).toFixed(1)}" r="${s}" fill="var(--lot2)"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s}" fill="var(--tree)"/>`;
+for(let r=0;r<R-1;r++)for(let c=0;c<C-1;c++){if(r===BR)continue;
+ const a=N[id(r,c)],b=N[id(r,c+1)],d=N[id(r+1,c)],e=N[id(r+1,c+1)];
+ const q=(u,v)=>({x:(a.x*(1-u)+b.x*u)*(1-v)+(d.x*(1-u)+e.x*u)*v,y:(a.y*(1-u)+b.y*u)*(1-v)+(d.y*(1-u)+e.y*u)*v});
+ const box=(u,v,U,V)=>'M'+pt(q(u,v))+'L'+pt(q(U,v))+'L'+pt(q(U,V))+'L'+pt(q(u,V))+'Z';
+ if(PARK.has(r+','+c)){parks+=box(.12,.12,.88,.88);for(let i=0;i<7;i++){const t=q(.22+rnd()*.56,.22+rnd()*.56);tree(t.x,t.y,5+rnd()*5|0)}continue}
+ const nu=2+(rnd()*2|0),nv=2,s=.74;
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){if(rnd()<.07)continue;
+  const g=box(.13+s*i/nu+.015,.13+s*j/nv+.015,.13+s*(i+1)/nu-.015,.13+s*(j+1)/nv-.015);rnd()<.3?lots2+=g:lots+=g}}
+for(let i=1;i<rv.length-2;i++)for(const s of[-57,57])for(const f of[.3,.7]){const m=rv[i],n=rv[i+1];tree(m.x+(n.x-m.x)*f,m.y+(n.y-m.y)*f+s,6)}
+let waves='';for(let i=0;i<70;i++){const x=-900+rnd()*3200,y=-700+rnd()*2700;waves+=`M${x|0} ${y|0}q9-9 18 0t18 0`}
+const boat=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-24 6H24L15 19H-15Z" fill="var(--hot)"/><path d="M-2 2V-34L-22 2Z" fill="var(--panel)"/><path d="M2 2V-26L17 2Z" fill="var(--beach)"/></g>`;
+const road=w=>edges.filter(e=>e[2]===w).map(e=>'M'+pt(N[e[0]])+'L'+pt(N[e[1]])).join('');
+const spans=edges.filter(e=>N[e[0]].r===BR&&N[e[1]].r===BR+1).map(e=>'M'+pt(N[e[0]])+'L'+pt(N[e[1]])).join('');
+
+/* ---------- Lieux ---------- */
+const I={home:'M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6',work:'M3 8h18v12H3zM9 8V4h6v4M3 13h18',train:'M6 3h12v13H6zM6 10h12M8 20l2-4M16 20l-2-4M9 13h.01M15 13h.01',cart:'M4 10h16l-2 10H6zM8 10l3-6M16 10l-3-6',museum:'M3 9l9-5 9 5zM5 20h14M7 9v8M12 9v8M17 9v8',wave:'M3 9q3-4 6 0t6 0 6 0M3 16q3-4 6 0t6 0 6 0',plus:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',cap:'M2 9l10-5 10 5-10 5zM6 11v5q6 4 12 0v-5',ball:'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3q-6 9 0 18q6-9 0-18',tree:'M12 21v-8M12 14a6 6 0 110-11 6 6 0 010 11',tower:'M9 8h6l2 13H7zM8 8l4-5 4 5M9 14h6',music:'M9 18V5l10-2v13M9 18a3 2.500 0 11-6 0 3 2.500 0 016 0M19 16a3 2.500 0 11-6 0 3 2.500 0 016 0',pin:'M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12M12 9h.01',swap:'M7 4v15M3 15l4 4 4-4M17 20V5M13 9l4-4 4 4'};
+const ico=k=>`<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+const P=[['Maison','home',8,3],['Bureau','work',2,9],['Gare des Embruns','train',4,6],['Marché aux Citrons','cart',7,6],['Musée du Sel','museum',2,2],['Plage du Levant','wave',0,8],['Hôpital des Quais','plus',6,10],['Université Mirelle','cap',3,11],['Stade des Alizés','ball',9,8],['Jardin des Figuiers','tree',2,5],['Phare Rouge','tower',9,0],['Halle aux Vinyles','music',5,1]].map(([name,ic,r,c])=>({name,ic,n:id(r,c),sub:street(id(r,c))}));
+function street(n){const a=N[n];return ROWS[a.r]+' / '+COLS[a.c]}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const spot=n=>P.find(p=>p.n===n)||{name:cap(street(n)),ic:'pin',n,sub:'Point choisi sur la carte'};
+
+map.innerHTML=`<defs><clipPath id="cl"><path d="${isle}"/></clipPath></defs><g id="w">
+<path d="${waves}" fill="none" stroke="var(--wave)" stroke-width="4" stroke-linecap="round"/>
+<path d="${isle}" fill="var(--shade)" transform="translate(6 14)"/><path d="${isle}" fill="var(--land)" stroke="var(--beach)" stroke-width="18"/>
+<path d="${river}" clip-path="url(#cl)" fill="none" stroke="var(--beach)" stroke-width="92"/><path d="${river}" fill="none" stroke="var(--sea)" stroke-width="80"/>
+<path d="${parks}" fill="var(--park)"/><path d="${lots}" fill="var(--lot)"/><path d="${lots2}" fill="var(--lot2)"/>
+<path d="${spans}" stroke="var(--shade)" stroke-width="24" transform="translate(5 7)"/>
+<path d="${road(12)}" stroke="var(--road)" stroke-width="12" stroke-linecap="round"/><path d="${road(20)}" stroke="var(--road)" stroke-width="20" stroke-linecap="round"/>
+${trees}${boat(-190,330,1.3)}${boat(1530,820,1.6)}${boat(620,-190,1.1)}${boat(rv[5].x+50,rv[5].y,.55)}
+<path id="rt" fill="none" stroke="var(--route)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<g id="cars"></g><g id="lab"></g><g id="pins"></g></g>`;
+const world=$('#w');
+$('#lab').innerHTML=P.map(p=>`<g class="k" data-n="${p.n}"><circle r="6" fill="var(--panel)" stroke="var(--route)" stroke-width="3"/><text y="22">${p.name}</text></g>`).join('');
+
+/* ---------- Itinéraires ---------- */
+function way(a,b){const D=N.map(()=>1e9),prev=[],open=new Set([a]);D[a]=0;
+ while(open.size){let u=-1;for(const o of open)if(u<0||D[o]<D[u])u=o;if(u===b)break;open.delete(u);
+  for(const e of adj[u]){const d=D[u]+e.l*(e.w>12?.8:1);if(d<D[e.n]-1e-6){D[e.n]=d;prev[e.n]=u;open.add(e.n)}}}
+ const p=[b];while(p[0]!==a)p.unshift(prev[p[0]]);return p}
+function line(pts,ids){const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));return{pts,cum,ids,len:cum[cum.length-1]}}
+const route=(a,b)=>{const w=way(a,b);return line(w.map(n=>N[n]),w)};
+function at(L,d){d=Math.max(0,Math.min(L.len,d));let i=1;while(i<L.pts.length-1&&L.cum[i]<d)i++;
+ const a=L.pts[i-1],b=L.pts[i]||a,s=L.cum[i]-L.cum[i-1]||1,t=(d-L.cum[i-1])/s;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,an:Math.atan2(b.y-a.y,b.x-a.x),i}}
+const km=u=>u*M/1000,mins=u=>Math.max(1,Math.round(u*M/400));
+const dist=u=>{const m=u*M;return m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' km'};
+
+/* ---------- Véhicules ---------- */
+const CARS=[
+{k:'tuk',name:'Hop Tuk',d:'Trois roues, 2 places',b:1.5,km:.95,m:.16,w:2,model:'Tuk corail'},
+{k:'mini',name:'Hop',d:'Citadine, 4 places',b:2.2,km:1.25,m:.22,w:3,model:'Citadine prune'},
+{k:'van',name:'Hop Tribu',d:'Grand van, 6 places',b:3.6,km:1.8,m:.3,w:5,model:'Van lagon'},
+{k:'chic',name:'Hop Velours',d:'Berline feutrée, 4 places',b:5,km:2.3,m:.42,w:6,model:'Berline nuit'}];
+const wheel=(x,r=8)=>`<circle cx="${x}" cy="44" r="${r}" fill="#2d1032"/><circle cx="${x}" cy="44" r="${r/2.5}" fill="#f7e9ec"/>`;
+const SIDE={
+tuk:`<path d="M20 12H66L76 30V44H14V24Z" fill="#ff5f45"/><path d="M16 10H68V15H16Z" fill="#b8321f"/><path d="M28 18H44V31H28ZM49 18H63L69 31H49Z" fill="#fff3d6"/>${wheel(26,7)}${wheel(70,7)}`,
+mini:`<path d="M8 43V31Q9 26 18 25L29 12Q31 10 35 10H58Q62 10 65 13L75 25Q87 27 88 34V43Z" fill="#8a3a8f"/><path d="M8 37H88V43H8Z" fill="#63236a"/><path d="M25 25L34 14H46V25ZM50 14H58L67 25H50Z" fill="#d5f0f7"/><path d="M83 30h5v4h-5z" fill="#ffd9a0"/>${wheel(25)}${wheel(71)}`,
+van:`<path d="M6 43V13Q6 8 12 8H66Q71 8 74 12L84 26Q91 28 91 34V43Z" fill="#2c9ab8"/><path d="M6 36H91V43H6Z" fill="#1b7690"/><path d="M13 14H29V25H13ZM33 14H49V25H33ZM53 14H66L75 25H53Z" fill="#e6f8fb"/>${wheel(25)}${wheel(73)}`,
+chic:`<path d="M3 43V31Q5 27 17 26L31 14Q33 12 38 12H57Q61 12 65 15L77 26Q92 28 94 34V43Z" fill="#54305c"/><path d="M3 37H94V43H3Z" fill="#391d40"/><path d="M27 26L36 16H47V26ZM51 16H57L69 26H51Z" fill="#ffd9cf"/><path d="M88 31h6v3h-6z" fill="#ffd9a0"/>${wheel(23)}${wheel(75)}`};
+const side=k=>`<svg viewBox="0 0 97 54" width="100%" aria-hidden="true"><ellipse cx="48" cy="51" rx="43" ry="3" fill="var(--line)"/>${SIDE[k]}</svg>`;
+const PAINT={tuk:'#ff5f45',mini:'#8a3a8f',van:'#2c9ab8',chic:'#54305c'};
+const top_=k=>{const L=k==='van'?32:k==='tuk'?21:27;return`<rect x="${-L/2+1.500}" y="-5" width="${L}" height="14" rx="5" fill="#2d1032" opacity=".25"/><rect x="${-L/2}" y="-7" width="${L}" height="14" rx="5" fill="${PAINT[k]}" stroke="var(--panel)" stroke-width="2"/><rect x="${L*.14}" y="-5" width="5" height="10" rx="2" fill="#e6f8fb"/><rect x="${-L*.36}" y="-4" width="3" height="8" rx="1" fill="#e6f8fb"/>`};
+const fleet=[];
+for(let i=0;i<20;i++){const a=rnd()*N.length|0,b=adj[a][0].n,k=CARS[i%4].k,g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=top_(k);$('#cars').append(g);
+ fleet.push({k,g,L:line([N[a],N[b]],[a,b]),d:rnd()*60,v:20+rnd()*10,an:0,mode:'free'})}
+const DRV=[['Nadia','4,9','#c9805a','#2d1032'],['Émile','4,8','#f0c2a0','#b8552f'],['Soraya','5,0','#a8643f','#3b1a2c'],['Tomás','4,7','#dfa07a','#4a2b20'],['Aïcha','4,9','#8a4f33','#1d0d18'],['Jules','4,8','#f3cdb0','#8d6b3a']];
+const face=d=>`<svg viewBox="0 0 60 60" width="60" aria-hidden="true"><rect width="60" height="60" rx="20" fill="#8ad3e6"/><path d="M8 60Q10 42 30 42T52 60Z" fill="#ff5f45"/><path d="M15 30Q12 8 30 8T45 30L43 40H17Z" fill="${d[3]}"/><rect x="25" y="34" width="10" height="13" rx="5" fill="${d[2]}"/><ellipse cx="30" cy="28" rx="12" ry="14" fill="${d[2]}"/><path d="M17 24Q26 22 31 13Q36 22 43 23Q42 10 30 10T17 24Z" fill="${d[3]}"/><circle cx="25.500" cy="29" r="1.500" fill="#2d1032"/><circle cx="34.500" cy="29" r="1.500" fill="#2d1032"/><path d="M26 35q4 3 8 0" fill="none" stroke="#2d1032" stroke-width="1.500" stroke-linecap="round"/></svg>`;
+
+/* ---------- État ---------- */
+const mem=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const saved=mem('hopla-courses');
+const S={step:'home',from:P[0].n,to:null,field:'to',car:'mini',pay:'Carte (démo)',hist:Array.isArray(saved)?saved:[],chat:[],stars:0,tip:0,drv:null,auto:null,ask:false,talk:false};
+let run=0; // invalide les minuteries d'une course annulée
+const price=(c,L)=>Math.round((c.b+km(L.len)*c.km+mins(L.len)*c.m)*10)/10;
+const clock=m=>new Date(Date.now()+m*60000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const car=()=>CARS.find(c=>c.k===S.car);
+
+/* ---------- Écrans ---------- */
+const head=`<header><span class="logo"><svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M5 17Q17-9 29 17" fill="none" stroke="var(--hot)" stroke-width="5" stroke-linecap="round"/><circle cx="5" cy="17" r="5" fill="var(--ink)"/><rect x="24" y="12" width="10" height="10" rx="3" fill="var(--ink)"/></svg>Hopla</span><button class="link" data-do="hist">Mes courses</button></header>`;
+const item=p=>`<button class="row" data-pick="${p.n}"><span class="ic">${ico(p.ic)}</span><span><b>${esc(p.name)}</b><small>${esc(cap(p.sub))}</small></span><small>${dist(route(S.from??P[0].n,p.n).len)}</small></button>`;
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const found=q=>{const l=P.filter(p=>p.n!==(S.field==='to'?S.from:S.to)&&norm(p.name+' '+p.sub).includes(norm(q)));return l.map(item).join('')||'<p class="dim">Aucun lieu trouvé. Touchez une rue sur la carte.</p>'};
+const card=()=>`<div class="drv">${face(S.drv)}<div><b>${S.drv[0]}</b> <small>${S.drv[1]} sur 5</small><br><small>${car().model}</small><br><span class="plate">${S.plate}</span></div>${side(S.car)}</div>`;
+const talk=()=>(S.chat.length?`<div class="chat">${S.chat.map(m=>`<p class="${m[0]}">${esc(m[1])}</p>`).join('')}</div>`:'')+(S.talk?`<div class="chips">${['Je suis devant','J’arrive dans 2 min','Où êtes-vous ?'].map(t=>`<button data-say="${t}">${t}</button>`).join('')}</div>`:'');
+const stop=()=>`<button class="alt" data-do="cancel">${S.ask?'Confirmer l’annulation':'Annuler'}</button>`;
+const V={
+home:()=>head+`<h1 tabindex="-1">On va où ?</h1><div class="ends" style="margin-bottom:8px"><button data-do="from"><i class="a"></i><span>${esc(spot(S.from).name)}</span></button><button data-do="to"><i class="b"></i><span class="dim">Chercher une destination</span></button></div>${[...new Set([...S.hist.map(h=>h.to),P[1].n,P[2].n,P[3].n,P[5].n])].filter(n=>n!==S.from&&N[n]).slice(0,3).map(n=>item(spot(n))).join('')}<p class="note">Ville, chauffeurs et prix fictifs. Aucun paiement réel.</p>`,
+search:()=>`<header><button class="link" data-do="home">Retour</button></header><div class="ends"><label for="qf"><i class="a"></i><input id="qf" autocomplete="off" aria-label="Départ" placeholder="Départ" value="${S.from==null?'':esc(spot(S.from).name)}"></label><label for="qt"><i class="b"></i><input id="qt" autocomplete="off" aria-label="Destination" placeholder="Destination" value="${S.to==null?'':esc(spot(S.to).name)}"></label></div><p class="note" style="margin-bottom:4px">Ou touchez une rue sur la carte.</p><div id="res">${found('')}</div>`,
+choose:()=>`<header><button class="link" data-do="home">Retour</button><small>${dist(S.L.len)}, environ ${mins(S.L.len)} min</small></header><div class="trip"><div class="ends"><button data-do="from"><i class="a"></i><span>${esc(spot(S.from).name)}</span></button><button data-do="to"><i class="b"></i><span>${esc(spot(S.to).name)}</span></button></div><button class="sq" data-do="swap" aria-label="Inverser départ et destination">${ico('swap')}</button></div><div class="cars" role="radiogroup" aria-label="Véhicule">${CARS.map(c=>`<label><input type="radio" name="car" id="car-${c.k}" value="${c.k}" ${c.k===S.car?'checked':''}>${side(c.k)}<span><b>${c.name}</b><small>${c.d}</small></span><span style="text-align:right"><b>${eur(price(c,S.L))}</b><small>à ${clock(c.w+mins(S.L.len))}</small></span></label>`).join('')}</div><div class="pay"><label for="pay">Paiement</label><select id="pay">${['Carte (démo)','Espèces','Crédit Hopla'].map(p=>`<option ${p===S.pay?'selected':''}>${p}</option>`).join('')}</select></div><button class="go" data-do="order"><span>Commander ${car().name}</span><span>${eur(price(car(),S.L))}</span></button>`,
+seek:()=>`<h1 tabindex="-1">On cherche votre ${car().name}</h1><p class="dim">Départ : ${esc(spot(S.from).name)}</p><div class="bar seek"><div></div></div><button class="alt" data-do="abort">Annuler</button>`,
+coming:()=>`<h1 tabindex="-1">${S.drv[0]} arrive dans <span id="eta"></span></h1><div class="bar"><div id="pg"></div></div>${card()}<div class="code"><span>Code à donner<br><small>avant de monter</small></span><strong>${S.code}</strong></div>${talk()}<div class="two"><button class="alt" data-do="talk" aria-expanded="${S.talk}">Message</button>${stop()}</div>`,
+here:()=>`<h1 tabindex="-1">${S.drv[0]} est là</h1><p class="dim">${esc(spot(S.from).name)}. Vérifiez la plaque.</p>${card()}<div class="code"><span>Votre code</span><strong>${S.code}</strong></div><button class="go" data-do="board"><span>Je monte à bord</span></button><div class="two" style="grid-template-columns:1fr">${stop()}</div>`,
+ride:()=>`<h1 tabindex="-1">Arrivée à <span id="arr"></span></h1><p id="turn" aria-live="off" class="dim"></p><div class="bar"><div id="pg"></div></div><div class="ends" style="margin-bottom:12px"><button data-do="none" disabled><i class="b"></i><span>${esc(spot(S.to).name)}</span></button></div>${card()}`,
+done:()=>{const p=price(car(),S.L),c=car();return`<h1 tabindex="-1">Vous y êtes</h1><dl><dt>Prise en charge</dt><dd>${eur(c.b)}</dd><dt>Trajet, ${dist(S.L.len)}</dt><dd>${eur(p-c.b)}</dd>${S.tip?`<dt>Pourboire</dt><dd>${eur(S.tip)}</dd>`:''}<dt class="t">Total</dt><dd class="t">${eur(p+S.tip)}</dd></dl><b>Comment était la course avec ${S.drv[0]} ?</b><div class="stars">${[1,2,3,4,5].map(i=>`<button class="${i<=S.stars?'on':''}" data-star="${i}" aria-label="${i} sur 5" aria-pressed="${i===S.stars}"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.500 7 .9-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.9z"/></svg></button>`).join('')}</div><div class="chips">${[0,1,2,5].map(t=>`<button data-tip="${t}" aria-pressed="${t===S.tip}">${t?'+ '+t+' €':'Sans pourboire'}</button>`).join('')}</div><button class="go" data-do="finish"><span>Terminer</span></button>`},
+hist:()=>`<header><button class="link" data-do="home">Retour</button></header><h1 tabindex="-1">Mes courses</h1>${S.hist.length?S.hist.map((h,i)=>`<button class="row" data-again="${i}"><span class="ic">${ico(spot(h.to).ic)}</span><span><b>${esc(spot(h.to).name)}</b><small>${esc(h.when)}, ${h.stars?h.stars+' sur 5':'sans note'}</small></span><span style="text-align:right"><b>${eur(h.p)}</b><small>Refaire</small></span></button>`).join(''):'<p class="dim">Rien pour l’instant. Votre première course apparaîtra ici, sur cet appareil.</p><button class="go" data-do="to"><span>Choisir une destination</span></button>'}`};
+
+function show(step,keep){const y=panel.scrollTop;S.step=step;if(!keep){S.ask=false;S.talk=false}
+ panel.innerHTML=V[step]();panel.scrollTop=keep?y:0;
+ if(!keep)(step==='search'?$(S.field==='to'?'#qt':'#qf'):panel.querySelector('h1'))?.focus({preventScroll:true});
+ if(step==='search'&&!keep)$(S.field==='to'?'#qt':'#qf').select();
+ drawTrip();live();if(!keep){follow=true;aim()}}
+function set(n){if(!N[n])return;if(S.field==='to'){S.to=n;if(S.from===n)S.from=null}else{S.from=n;if(S.to===n)S.to=null}
+ if(S.from==null){S.field='from';return show('search')}if(S.to==null){S.field='to';return show('search')}plan()}
+function plan(){S.L=route(S.from,S.to);show('choose')}
+function order(){const me=++run;S.chat=[];S.stars=0;S.tip=0;show('seek');
+ setTimeout(()=>{if(me!==run)return;
+  let best=null;for(const f of fleet){const b=f.L.ids[1],w=route(b,S.from),s=Math.abs(w.len-330);if(!best||s<best.s)best={f,w,s}}
+  const f=best.f,here=at(f.L,f.d);f.k=S.car;f.g.innerHTML=top_(S.car);f.g.parentNode.append(f.g);
+  f.L=line([here,...best.w.pts],[-1,...best.w.ids]);f.d=0;f.mode='coming';S.auto=f;
+  S.drv=DRV[Math.random()*DRV.length|0];S.code=String(1000+Math.random()*9000|0);S.plate='PM '+(100+Math.random()*900|0)+' '+'KLRTVX'[Math.random()*6|0]+'O';show('coming')},2600)}
+function free(){const f=S.auto;if(!f)return;const i=at(f.L,f.d).i,a=f.L.ids[i-1],b=f.L.ids[i];
+ if(f.d>=f.L.len){const n=adj[b][0].n;f.L=line([N[b],N[n]],[b,n]);f.d=0}else{const p=at(f.L,f.d);f.L=line([p,N[b]],[a,b]);f.d=0}
+ f.mode='free';S.auto=null}
+const DO={home(){S.to=null;S.from??=P[0].n;show('home')},hist(){show('hist')},from(){S.field='from';show('search')},to(){S.field='to';show('search')},
+ swap(){[S.from,S.to]=[S.to,S.from];plan()},order,abort(){run++;show('choose')},
+ cancel(){if(!S.ask){S.ask=true;return show(S.step,true)}run++;free();show('choose')},talk(){S.talk=!S.talk;show(S.step,true)},
+ board(){S.auto.L=S.L;S.auto.d=0;S.auto.mode='ride';show('ride')},
+ finish(){S.hist.unshift({from:S.from,to:S.to,p:price(car(),S.L)+S.tip,stars:S.stars,when:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})});S.hist=S.hist.slice(0,20);mem('hopla-courses',S.hist);free();S.from=S.to;S.to=null;show('home')}};
+panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.do)DO[d.do]?.();else if(d.pick){if(S.step==='home')S.field='to';set(+d.pick)}
+ else if(d.star){S.stars=+d.star;show('done',true);$(`[data-star="${d.star}"]`).focus()}
+ else if(d.tip){S.tip=+d.tip;show('done',true);$(`[data-tip="${d.tip}"]`).focus()}
+ else if(d.again){const h=S.hist[+d.again];if(N[h.from]&&N[h.to]){S.from=h.from;S.to=h.to;plan()}}
+ else if(d.say){const me=run;S.chat.push(['me',d.say]);S.talk=false;show(S.step,true);
+  setTimeout(()=>{if(me!==run||S.step!=='coming')return;S.chat.push(['',{'Je suis devant':'Parfait, je vous cherche.','J’arrive dans 2 min':'Pas de souci, je vous attends.'}[d.say]||'Je roule vers vous, suivez-moi sur la carte.']);show(S.step,true)},1400)}});
+panel.addEventListener('change',e=>{if(e.target.name==='car'){S.car=e.target.value;show('choose',true);$('#car-'+S.car).focus()}if(e.target.id==='pay')S.pay=e.target.value});
+panel.addEventListener('focusin',e=>{if(e.target.id==='qf'||e.target.id==='qt'){S.field=e.target.id==='qt'?'to':'from'}});
+panel.addEventListener('input',e=>{if(e.target.id==='qf'||e.target.id==='qt')$('#res').innerHTML=found(e.target.value)});
+panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^q[ft]$/.test(e.target.id))$('#res [data-pick]')?.click()});
+
+/* ---------- Carte : tracé, caméra, gestes ---------- */
+const pin=(n,t)=>`<g class="k" data-n="${n}">${t==='to'?'<path d="M0 0L-13-15Q-19-40 0-40T13-15Z" fill="var(--hot)" stroke="var(--panel)" stroke-width="3"/><rect x="-5" y="-30" width="10" height="10" rx="2" fill="var(--panel)"/>':'<circle r="11" fill="var(--route)" stroke="var(--panel)" stroke-width="4"/>'}<text y="${t==='to'?20:30}">${esc(spot(n).name)}</text></g>`;
+const path=p=>p.length>1?'M'+p.map(pt).join('L'):'';
+function drawTrip(){const s=S.step,trip=/choose|seek|coming|here|ride/.test(s);
+ $('#pins').innerHTML=(s==='seek'?`<circle class="pulse" cx="${N[S.from].x}" cy="${N[S.from].y}" r="40" fill="var(--hot)" opacity=".4"/>`:'')+(S.from!=null&&!/here|ride|done/.test(s)?pin(S.from,'from'):'')+(S.to!=null&&(trip||s==='done')?pin(S.to,'to'):'');
+ document.querySelectorAll('#lab .k').forEach(g=>g.style.display=(+g.dataset.n===S.from&&!/here|ride|done/.test(s))||(+g.dataset.n===S.to&&(trip||s==='done'))?'none':'');
+ $('#rt').setAttribute('d',/choose|seek|here/.test(s)?path(S.L.pts):'');rest=0;dirty=true}
+let rest=0,dirty=true,follow=true,cam=null,goal=null;
+function fit(pts,max){const b=panel.getBoundingClientRect(),wide=innerWidth>=660,
+ A=wide?{x:b.right+50,y:70,w:innerWidth-b.right-120,h:innerHeight-150}:{x:45,y:70,w:innerWidth-150,h:b.top-115};A.w=Math.max(A.w,120);A.h=Math.max(A.h,90);
+ const X=pts.map(p=>p.x),Y=pts.map(p=>p.y),x=Math.min(...X),y=Math.min(...Y),w=Math.max(...X)-x,h=Math.max(...Y)-y,k=Math.max(.12,Math.min(max,A.w/(w||1),A.h/(h||1)));
+ return{k,x:A.x+A.w/2-(x+w/2)*k,y:A.y+A.h/2-(y+h/2)*k}}
+function aim(){const s=S.step,f=S.auto;let p,m=1.25;
+ if(/choose|seek|here/.test(s))p=S.L.pts;else if(s==='coming')p=[at(f.L,f.d),N[S.from]];else if(s==='ride'){p=[at(f.L,f.d)];m=1.5}else if(s==='done')p=[N[S.to]];
+ else{const o=N[S.from??P[0].n];p=[{x:o.x-260,y:o.y-230},{x:o.x+260,y:o.y+200}]}
+ goal=fit(p,m);if(!cam||calm)cam={...goal}}
+const pts=new Map();let moved=0,pinch=0;
+const zoom=(f,x,y)=>{const k=Math.max(.12,Math.min(3,cam.k*f));f=k/cam.k;cam={k,x:x-(x-cam.x)*f,y:y-(y-cam.y)*f};goal=null;follow=false;dirty=true};
+map.addEventListener('pointerdown',e=>{map.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;pinch=0});
+map.addEventListener('pointermove',e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+ if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;moved=99}
+ else if(moved>6){cam.x=Math.max(-1500*cam.k,Math.min(innerWidth+100*cam.k,cam.x+dx));cam.y=Math.max(-1300*cam.k,Math.min(innerHeight+100*cam.k,cam.y+dy));goal=null;follow=false;dirty=true}});
+const up=e=>{const was=pts.delete(e.pointerId);pinch=0;if(!was||e.type!=='pointerup'||moved>6||!/home|search|choose/.test(S.step))return;
+ const x=(e.clientX-cam.x)/cam.k,y=(e.clientY-cam.y)/cam.k;let b=0,bd=1e9;N.forEach((n,i)=>{const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;b=i}});
+ if(bd>110)return;if(S.step!=='search')S.field='to';set(b)};
+map.addEventListener('pointerup',up);map.addEventListener('pointercancel',up);
+map.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+$('#rec').onclick=()=>{follow=true;aim()};
+let speed=1;$('#fast').onclick=e=>{speed=speed===1?3:1;e.currentTarget.setAttribute('aria-pressed',speed===3)};
+addEventListener('resize',()=>{follow=true;aim();dirty=true});
+
+/* ---------- Boucle ---------- */
+const txt=(s,t)=>{const e=$(s);if(e&&e.textContent!==t)e.textContent=t};
+function live(){const f=S.auto;if(!f)return;const left=f.L.len-f.d;if($('#pg'))$('#pg').style.width=(100*f.d/f.L.len).toFixed(1)+'%';
+ if(S.step==='coming')txt('#eta',mins(left)+' min');
+ if(S.step==='ride'){txt('#arr',clock(mins(left)));
+  const L=f.L,i=at(L,f.d).i;let t='';for(let j=i;j<L.pts.length-1;j++){const a=L.pts[j-1],b=L.pts[j],c=L.pts[j+1],z=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x),A=N[L.ids[j-1]],D=N[L.ids[j+1]];
+   if(A.r!==D.r&&A.c!==D.c){const B=N[L.ids[j]];t=`Dans ${dist(L.cum[j]-f.d)}, à ${z>0?'droite':'gauche'} : ${B.r===D.r?ROWS[B.r]:COLS[B.c]}`;break}}
+  txt('#turn',t||`Tout droit, encore ${dist(left)}`)}}
+function tick(dt){
+ for(const f of fleet){const on=f.mode!=='free';f.d+=dt*(on?30*speed:f.v);
+  if(f.d>=f.L.len){
+   if(!on){const a=f.L.ids[0],b=f.L.ids[1],o=adj[b].filter(e=>e.n!==a),n=(o[Math.random()*o.length|0]||adj[b][0]).n;f.d-=f.L.len;f.L=line([N[b],N[n]],[b,n])}
+   else{f.d=f.L.len;if(f.mode==='coming'){f.mode='wait';show('here')}else if(f.mode==='ride'){f.mode='wait';show('done')}}}
+  const p=at(f.L,f.d);let da=p.an-f.an;da=Math.atan2(Math.sin(da),Math.cos(da));f.an+=da*Math.min(1,dt*(on?9*speed:8));
+  const s=on?1.5:.85;f.g.setAttribute('transform',`translate(${(p.x-4*Math.sin(f.an)).toFixed(1)} ${(p.y+4*Math.cos(f.an)).toFixed(1)}) rotate(${(f.an*57.2958).toFixed(1)}) scale(${s})`)}
+ const f=S.auto;if(f&&/coming|ride/.test(S.step)){const p=at(f.L,f.d);$('#rt').setAttribute('d',path([p,...f.L.pts.slice(p.i)]));rest+=dt;if(rest>.25){rest=0;live()}if(follow)aim()}
+ if(goal){const t=1-Math.exp(-dt*5);for(const k of['x','y','k'])cam[k]+=(goal[k]-cam[k])*t;dirty=true;if(Math.abs(goal.x-cam.x)+Math.abs(goal.y-cam.y)<.3&&Math.abs(goal.k-cam.k)<.001)goal=null}
+ if(dirty){dirty=false;world.setAttribute('transform',`translate(${cam.x.toFixed(2)} ${cam.y.toFixed(2)}) scale(${cam.k.toFixed(4)})`);
+  document.querySelectorAll('#map .k').forEach(g=>{const n=N[g.dataset.n];g.setAttribute('transform',`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)}) scale(${(1/cam.k).toFixed(3)})`)});
+  $('#lab').style.opacity=cam.k<.55?0:1}}
+let last=0;const loop=t=>{const dt=Math.min(.1,(t-last)/1000||0);last=t;tick(dt);requestAnimationFrame(loop)};
+
+/* Une mise à jour de la page garde le trajet choisi */
+const start=d=>{if(d&&N[d.from]){S.from=d.from;if(CARS.some(c=>c.k===d.car))S.car=d.car;if(N[d.to]&&d.to!==d.from){S.to=d.to;plan();requestAnimationFrame(loop);return}}show('home');requestAnimationFrame(loop)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({from:S.from,to:S.to,car:S.car}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>

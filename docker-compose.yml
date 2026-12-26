@@ -1,0 +1,122 @@
+name: hopla
+x-service: &service
+  image: hopla-back
+  restart: unless-stopped
+  init: true
+x-env: &env
+  SECRET: ${SECRET:?lancez outils/demarrer.sh}
+  TRACE_URL: http://passerelle:9000/trace
+x-sonde: &sonde { test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/sante"], interval: 5s, timeout: 3s, retries: 30, start_period: 3s }
+services:
+  entree:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["./back/entree/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    depends_on: { passerelle: { condition: service_healthy } }
+    healthcheck: { test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/sante"], interval: 5s, timeout: 7s, retries: 30, start_period: 3s }
+  passerelle:
+    <<: *service
+    build: { context: ., dockerfile: back/Dockerfile }
+    command: [node, back/passerelle/index.ts]
+    volumes: ["./donnees/villes:/donnees/villes:ro", "./front:/app/front:ro"] # pages modifiables à chaud
+    environment: { <<: *env, SERVICE: passerelle, COMPTES_URL: "http://comptes:8080", COURSES_URL: "http://courses:8080", MESSAGES_URL: "http://messages:8080", CARTE_URL: "http://cartographie:8080", VERROUS: "redis://verrous", ATTRIBUTION_URL: "http://attribution:8080", WS_PASSAGER: "ws-passager:8080", PORTS_CHAUFFEUR: "8091,8092", MODE_DEMO: "1", ORIGINE_ESSAI: "http://localhost:8081" }
+    depends_on: { verrous: { condition: service_started } }
+    deploy: { replicas: 2 }
+    healthcheck: *sonde
+  ws-passager:
+    <<: *service
+    command: [node, back/ws-passager/index.ts]
+    environment: { <<: *env, SERVICE: ws-passager, KAFKA: "kafka:9092" }
+    depends_on: { kafka: { condition: service_healthy }, courses: { condition: service_healthy } }
+    deploy: { replicas: 2 }
+    healthcheck: *sonde
+  comptes:
+    <<: *service
+    command: [node, back/comptes/index.ts]
+    environment: { <<: *env, SERVICE: comptes, BASE: "postgres://hopla:${SECRET}@base/hopla" }
+    depends_on: { base: { condition: service_healthy } }
+    deploy: { replicas: 2 }
+    healthcheck: *sonde
+  messages:
+    <<: *service
+    command: [node, back/messages/index.ts]
+    environment: { <<: *env, SERVICE: messages, KAFKA: "kafka:9092", BASE: "postgres://hopla:${SECRET}@base/hopla" }
+    depends_on: { base: { condition: service_healthy }, kafka: { condition: service_healthy } }
+    deploy: { replicas: 2 }
+    healthcheck: *sonde
+  courses:
+    <<: *service
+    command: [node, back/courses/index.ts]
+    environment: { <<: *env, SERVICE: courses, KAFKA: "kafka:9092", FILE: "amqp://hopla:${SECRET}@file", BASE: "postgres://hopla:${SECRET}@base/hopla", CARTE_URL: "http://cartographie:8080" }
+    depends_on: { base: { condition: service_healthy }, kafka: { condition: service_healthy }, file: { condition: service_healthy } }
+    deploy: { replicas: 2 }
+    healthcheck: *sonde
+  attribution:
+    <<: *service
+    command: [node, back/attribution/index.ts]
+    environment: { <<: *env, SERVICE: attribution, FILE: "amqp://hopla:${SECRET}@file", CACHE_POSITIONS: "redis://cache-positions", VERROUS: "redis://verrous" }
+    depends_on: { file: { condition: service_healthy }, cache-positions: { condition: service_started }, verrous: { condition: service_started } }
+    deploy: { replicas: 2 }
+    healthcheck: *sonde
+  notifications:
+    <<: *service
+    command: [node, back/notifications/index.ts]
+    environment: { <<: *env, SERVICE: notifications }
+    ports: ["127.0.0.1:8091-8092:8090"]
+    deploy: { replicas: 2 }
+    healthcheck: *sonde
+  cartographie:
+    <<: *service
+    command: [node, back/cartographie/index.ts]
+    environment: { <<: *env, SERVICE: cartographie, OSRM_URL: "http://osrm:5000" }
+    volumes: ["./donnees/villes:/donnees/villes:ro"]
+    healthcheck: *sonde
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0
+    command: osrm-routed --algorithm mld --threads 2 /d/congo.osrm
+    volumes: ["./donnees/osrm:/d:ro"]
+    restart: unless-stopped
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_OFFSETS_TOPIC_NUM_PARTITIONS: 4
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_RETENTION_HOURS: 24
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    # Simple test de port : l’outil de Kafka lancerait un Java entier à chaque contrôle.
+    healthcheck: { test: [CMD, nc, -z, localhost, "9092"], interval: 5s, timeout: 5s, retries: 40 }
+  file:
+    image: rabbitmq:4-alpine
+    restart: unless-stopped
+    hostname: file
+    environment: { RABBITMQ_DEFAULT_USER: hopla, RABBITMQ_DEFAULT_PASS: "${SECRET}" }
+    volumes: ["file:/var/lib/rabbitmq"]
+    healthcheck: { test: [CMD, nc, -z, localhost, "5672"], interval: 5s, timeout: 5s, retries: 40 }
+  base:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: hopla, POSTGRES_DB: hopla, POSTGRES_PASSWORD: "${SECRET}" }
+    volumes: ["base:/var/lib/postgresql/data"]
+    healthcheck: { test: [CMD, pg_isready, -h, localhost, -U, hopla], interval: 3s, retries: 30 }
+  cache-positions: { image: "redis:7-alpine", command: "redis-server --save '' --appendonly no --maxmemory 64mb", restart: unless-stopped }
+  verrous: { image: "redis:7-alpine", command: "redis-server --save '' --appendonly no --maxmemory 64mb --maxmemory-policy noeviction", restart: unless-stopped }
+  robots:
+    <<: *service
+    profiles: [demo]
+    command: [node, back/robots/index.ts]
+    environment: { PASSERELLE_URL: "http://entree:8080", FLUX_CHAUFFEUR: "ws://notifications:8090", ROBOTS_PAR_VILLE: "10", ROBOTS_VITESSE: "8" }
+    volumes: ["./donnees/villes:/donnees/villes:ro"]
+    depends_on: { entree: { condition: service_healthy }, attribution: { condition: service_healthy }, notifications: { condition: service_healthy }, courses: { condition: service_healthy } }
+volumes: { base: {}, file: {} }

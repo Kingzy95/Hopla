@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "Hopla",
+    "slug": "hopla",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "hopla",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "cg.hopla.app"
+    },
+    "android": {
+      "package": "cg.hopla.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#6C3BFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#6C3BFF"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hopla utilise votre position pour trouver un chauffeur près de vous."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Hopla utilise l’appareil photo pour vos documents.",
+          "photosPermission": "Hopla lit vos photos pour vos documents.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

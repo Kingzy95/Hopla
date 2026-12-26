@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hopla, le trajet d’une demande</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/commun/styles/couleurs.css" />
+    <link rel="stylesheet" href="/commun/styles/base.css" />
+    <link rel="stylesheet" href="/commun/styles/composants.css" />
+
+    <link rel="stylesheet" href="/schema/schema.css" />
+  </head>
+  <body>
+    <div class="page">
+      <div class="haut">
+        <div>
+          <span id="logo"></span>
+          <h1>Le trajet d’une demande</h1>
+          <p class="dim" id="etat" role="status">
+            Lancez une course d’essai : chaque étape réelle s’allume, au ralenti.
+          </p>
+        </div>
+        <button class="go" id="essai"><span>Lancer une course d’essai</span></button>
+      </div>
+      <div class="corps">
+        <div class="plan" tabindex="0" role="region" aria-label="Schéma du système">
+          <svg
+            id="plan"
+            viewBox="0 0 1000 690"
+            role="img"
+            aria-label="Schéma des services et des 18 étapes, détaillées dans la liste"
+          ></svg>
+        </div>
+        <ol id="liste"></ol>
+      </div>
+      <p class="note">
+        Les temps sont mesurés dans les services, depuis la connexion du passager. Course d’essai prise par un
+        chauffeur robot de Brazzaville.
+      </p>
+    </div>
+    <script type="module" src="/schema/app.js"></script>
+  </body>
+</html>

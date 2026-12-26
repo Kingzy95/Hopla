@@ -1,0 +1,9 @@
+**/node_modules
+.env
+.claude
+.vscode
+donnees
+docs
+tests
+outils
+mobile
